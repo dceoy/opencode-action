@@ -13,6 +13,11 @@ setup() {
   mkdir -p "${fake_home}/.config/opencode/tools" "${fake_home}/.config/opencode/scripts"
   cp "${repo_root}/.opencode/tools/pr-review-api.js" "${fake_home}/.config/opencode/tools/"
   cp "${repo_root}/.opencode/scripts/pr-review-gh.sh" "${fake_home}/.config/opencode/scripts/"
+  # OpenCode v1 installs the mock provider and the review tool's dependencies
+  # with a background `npm install` in the fake home on every run. The npm
+  # security-advisory audit makes that install stall for minutes on a slow
+  # registry, which times out the real-binary permission tests; skip the audit.
+  printf '%s\n' 'audit=false' > "${fake_home}/.npmrc"
   export OPENCODE_RUNTIME=v1
   export XDG_CONFIG_HOME="${fake_home}/.config"
   export XDG_DATA_HOME="${fake_home}/.local/share"
