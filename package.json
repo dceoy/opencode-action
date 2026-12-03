@@ -2,7 +2,7 @@
   "name": "opencode-action",
   "private": true,
   "devDependencies": {
-    "@opencode/cli": "2.4.1",
+    "@opencode/cli": "2.4.2",
     "opencode-ai": "latest"
   },
   "devEngines": {
