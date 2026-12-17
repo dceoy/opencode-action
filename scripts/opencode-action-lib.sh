@@ -14,16 +14,6 @@
 # - command frontmatter `model:` or `subtask:`
 # - commands defined in opencode.json/opencode.jsonc
 
-_opencode_strip_scalar_quotes() {
-  local value="${1}"
-  if ((${#value} >= 2)) && {
-    [[ "${value}" == \"*\" ]] || [[ "${value}" == \'*\' ]]
-  }; then
-    value="${value:1:${#value}-2}"
-  fi
-  printf '%s' "${value}"
-}
-
 _opencode_frontmatter_scalar() {
   local file="${1}" key="${2}" value
   value="$(awk -v key="${key}" '
@@ -35,7 +25,12 @@ _opencode_frontmatter_scalar() {
       exit
     }
   ' "${file}")"
-  _opencode_strip_scalar_quotes "${value}"
+  if ((${#value} >= 2)) && {
+    [[ "${value}" == \"*\" ]] || [[ "${value}" == \'*\' ]]
+  }; then
+    value="${value:1:${#value}-2}"
+  fi
+  printf '%s' "${value}"
 }
 
 _opencode_frontmatter_has_key() {
@@ -46,10 +41,6 @@ _opencode_frontmatter_has_key() {
     $0 ~ ("^" key ":[[:space:]]*") { found = 1; exit }
     END { exit(found ? 0 : 1) }
   ' "${file}"
-}
-
-opencode_command_agent() {
-  _opencode_frontmatter_scalar "${1}" "agent"
 }
 
 opencode_command_template() {
@@ -83,7 +74,7 @@ _opencode_assert_supported_command() {
     return 1
   fi
 
-  command_agent="$(opencode_command_agent "${file}")"
+  command_agent="$(_opencode_frontmatter_scalar "${file}" agent)"
   [[ -n "${command_agent}" ]] || return 0
   case "${command_agent}" in
     build | plan)
@@ -268,7 +259,7 @@ opencode_resolve_prompt_and_agent() {
     template+=$'\n\n'"${args}"
   fi
 
-  command_agent="$(opencode_command_agent "${file}")"
+  command_agent="$(_opencode_frontmatter_scalar "${file}" agent)"
   OPENCODE_RESOLVED_PROMPT="${template}"
   OPENCODE_RESOLVED_COMMAND_FILE="${file}"
   if [[ -n "${command_agent}" ]]; then
