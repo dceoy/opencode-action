@@ -210,15 +210,11 @@ runs:
             exit 1
           fi
           export OPENCODE_INSTALL_HOME="${HOME}"
-          "${ACTION_PATH}/scripts/verify-opencode.sh"
-          export OPENCODE_BIN="${HOME}/.opencode/bin/opencode"
-          [[ -x "${OPENCODE_BIN}" ]] || OPENCODE_BIN+=".exe"
           export PATH="${HOME}/.opencode/bin:${PATH}"
-        fi
-        if [[ "${REVIEW_ONLY}" != "true" ]]; then
+        else
           export OPENCODE_INSTALL_HOME="${HOME}/.opencode-action/${OPENCODE_RUNTIME}"
-          "${ACTION_PATH}/scripts/verify-opencode.sh"
-          export OPENCODE_BIN="${OPENCODE_INSTALL_HOME}/.opencode/bin/opencode"
-          [[ -x "${OPENCODE_BIN}" ]] || OPENCODE_BIN+=".exe"
         fi
+        "${ACTION_PATH}/scripts/verify-opencode.sh"
+        export OPENCODE_BIN="${OPENCODE_INSTALL_HOME}/.opencode/bin/opencode"
+        [[ -x "${OPENCODE_BIN}" ]] || OPENCODE_BIN+=".exe"
         "${ACTION_PATH}/scripts/run-opencode.sh"
