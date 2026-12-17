@@ -19,6 +19,13 @@
       ],
       "automerge": true,
       "automergeType": "pr"
+    },
+    {
+      "description": "Do not automatically merge pr-loop pr-review pin updates",
+      "matchPackageNames": [
+        "dceoy/pr-loop"
+      ],
+      "automerge": false
     }
   ],
   "customManagers": [

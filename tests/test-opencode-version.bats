@@ -26,7 +26,22 @@ for path in paths:
         assert "minimum-release-age: ${{ inputs.minimum-release-age || '24h' }}" in text
         assert "\n      opencode-version:" not in text
 config = json.loads((root / ".github/renovate.json").read_text())
-assert not config.get("customManagers"), "Dynamic release selection should not need Renovate pins"
+managers = config.get("customManagers", [])
+assert len(managers) == 1, "Only the pr-loop pr-review pin may use a Renovate customManager; dynamic OpenCode release selection must not need Renovate pins"
+manager = managers[0]
+assert manager.get("customType") == "regex"
+assert manager.get("depNameTemplate") == "dceoy/pr-loop"
+assert manager.get("datasourceTemplate") == "github-tags"
+assert manager.get("versioningTemplate") == "semver"
+assert manager.get("managerFilePatterns") == ["/^action\\.yml$/"]
+assert manager.get("autoReplaceStringTemplate") == "default: {{{newDigest}}}  # {{{newValue}}}"
+assert len(manager.get("matchStrings", [])) == 1
+assert "currentDigest" in manager["matchStrings"][0] and "currentValue" in manager["matchStrings"][0]
+rules = config.get("packageRules", [])
+automerge_idx = [i for i, r in enumerate(rules) if r.get("automerge") is True]
+disable_idx = [i for i, r in enumerate(rules) if r.get("automerge") is False and "dceoy/pr-loop" in (r.get("matchPackageNames") or [])]
+assert automerge_idx and disable_idx, "Broad automerge rule must be overridden for dceoy/pr-loop"
+assert min(disable_idx) > min(automerge_idx), "pr-loop automerge exclusion must follow the broad automerge rule so it overrides it"
 assert config["minimumReleaseAge"] == "1 day"
 PY
   [ "${status}" -eq 0 ]
