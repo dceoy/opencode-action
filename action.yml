@@ -57,7 +57,7 @@ inputs:
   pr-review-ref:
     required: false
     description: Full immutable pr-loop commit SHA supplying the pr-review skill
-    default: ecbfb15677f7a78de3642e42aa820afd598a2787  # v1.1.6
+    default: 199e4f3069a86a10917c473680870f975d9308b9  # v2.0.2
   timeout-minutes:
     required: false
     description: Maximum minutes to let OpenCode execute before it is killed (uses 'timeout'/'gtimeout' when available; otherwise runs without an enforced timeout).
