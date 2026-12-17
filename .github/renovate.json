@@ -20,5 +20,19 @@
       "automerge": true,
       "automergeType": "pr"
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the SHA-pinned pr-loop release in action.yml",
+      "managerFilePatterns": ["/^action\\.yml$/"],
+      "matchStrings": [
+        "default:[ \\t]+(?<currentDigest>[a-f0-9]{40})[ \\t]+#[ \\t]*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "depNameTemplate": "dceoy/pr-loop",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver",
+      "autoReplaceStringTemplate": "default: {{{newDigest}}}  # {{{newValue}}}"
+    }
   ]
 }
