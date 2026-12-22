@@ -24,7 +24,7 @@ defaults:
     shell: bash -euo pipefail {0}
     working-directory: .
 concurrency:
-  group: github-release-${{ github.repository }}
+  group: release
   cancel-in-progress: false
 jobs:
   release:
