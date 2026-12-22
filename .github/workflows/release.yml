@@ -1,5 +1,5 @@
 ---
-name: Publish GitHub Release
+name: GitHub Release
 on:
   schedule:
     - cron: '15 0 * * 1'  # Mondays 09:15 JST
