@@ -271,13 +271,14 @@ jobs:
     <li><strong>Reply.</strong> The launcher posts only the final assistant message to the comment thread. Dispatched and fixed-prompt runs on other events post nothing.</li>
   </ol>
 
-  <h3>Let the agent push code</h3>
-  <p>Default v2 runs cannot push, because OpenCode has no GitHub credentials. You have two options:</p>
+  <h3 id="push">Let the agent push code</h3>
+  <p>The quick start cannot push on v2: OpenCode gets no GitHub credentials in its environment, and the checkout sets <code>persist-credentials: false</code>. To allow pushes, you have two options:</p>
   <ul>
     <li>Stay on v2, set <code>use-github-token: true</code>, persist the checkout credentials, and supply a token with write access. This enables <code>git push</code>; <code>gh</code> stays unauthenticated.</li>
     <li>Set <code>runtime: v1</code>, which resolves an eligible stable v1 release instead.</li>
   </ul>
-  <p class="note">In token mode, the persisted checkout credential can be read from OpenCode's shell. Treat it as exposed to the model and grant only what the task needs.</p>
+  <p class="note"><strong>The default App-token mode does not block pushes by itself.</strong> If you call the action from your own job, Git can still use a write-capable credential that the checkout persisted. To prevent pushes, set <code>persist-credentials: false</code> on the checkout and keep other write credentials out of the job.</p>
+  <p class="note">In either token mode, a persisted checkout credential can be read from OpenCode's shell. Treat it as exposed to the model and grant only what the task needs.</p>
 </section>
 
 <section id="usage" aria-labelledby="usage-h">
@@ -489,7 +490,7 @@ jobs:
         <tr><th scope="row">Setting</th><td><code>use-github-token: false</code></td><td><code>use-github-token: true</code></td></tr>
         <tr><th scope="row">Needs</th><td><code>id-token: write</code></td><td><code>GITHUB_TOKEN</code> in <code>env</code></td></tr>
         <tr><th scope="row">Exposed to the model</th><td>Not through OpenCode's environment</td><td>Yes, if checkout credentials are persisted</td></tr>
-        <tr><th scope="row">Can push code</th><td>No</td><td>Yes, with persisted credentials and write access</td></tr>
+        <tr><th scope="row">Can push code</th><td>Not in the quick start. In your own job, yes if a write-capable Git credential is available; <a href="#push">see how to prevent it</a></td><td>Yes, with persisted credentials and write access</td></tr>
       </tbody>
     </table>
   </div>
