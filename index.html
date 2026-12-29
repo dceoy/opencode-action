@@ -59,7 +59,7 @@
   .top a, .toc a { display: inline-block; padding-block: 0.3rem; }
 
   .hero { padding: clamp(2.5rem, 7vw, 5rem) var(--gutter); border-bottom: 1px solid var(--line); }
-  .hero h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4.6vw, 2.375rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 1rem + 2.2vw, 2.375rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
   .hero > p { max-width: 68ch; color: var(--muted); }
   .release { margin-bottom: 1.5rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.75rem 2.5rem; }
@@ -100,6 +100,9 @@
   .file > span { min-width: 0; overflow-wrap: anywhere; }
   .copy { flex: none; min-height: 2rem; padding: 0.1rem 0.75rem; border: 1px solid var(--muted); border-radius: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
   .copy:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-slot { position: relative; flex: none; }
+  .copy-status { position: absolute; top: 50%; right: calc(100% + 0.5rem); translate: 0 -50%; width: max-content; padding: 0.1rem 0.6rem; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); white-space: nowrap; opacity: 0; pointer-events: none; }
+  .copy-status.show { opacity: 1; }
 
   .note { padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); }
 
@@ -126,9 +129,34 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
+    .copy-status { transition: opacity 0.15s; }
+  }
+  /* Short windows: let the contents list scroll away instead of clipping it */
+  @media (max-height: 30rem) {
+    .toc ol { position: static; }
+  }
+  @media (pointer: coarse) {
+    .top a, .toc a, .button { display: inline-flex; align-items: center; }
+    .top a, .toc a, .button, .copy, .filter input { min-block-size: 2.75rem; min-inline-size: 2.75rem; }
   }
   @media (forced-colors: active) {
-    .button.solid { border: 2px solid; }
+    :root {
+      --bg: Canvas;
+      --panel: Canvas;
+      --ink: CanvasText;
+      --muted: CanvasText;
+      --line: CanvasText;
+      --accent: CanvasText;
+      --ok: CanvasText;
+    }
+    a, .toc a, .skip, .skip:focus, .button.solid { color: LinkText; }
+    .skip, .button, .button.solid { border: 1px solid LinkText; background: Canvas; }
+    .button.solid { border-width: 2px; }
+    .button.solid:hover { background: Canvas; }
+    .copy, .copy:hover { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+    .copy-status { background: Canvas; color: CanvasText; }
+    .button:hover, .copy:hover { border-color: Highlight; }
+    :focus-visible { outline-color: Highlight; }
   }
 </style>
 </head>
@@ -136,7 +164,8 @@
 <a class="skip" href="#content">Skip to content</a>
 <div class="sheet">
 
-<header class="top">
+<header id="top">
+<div class="top">
   <a class="brand" href="#top">opencode-action</a>
   <nav aria-label="Project links">
     <ul>
@@ -145,9 +174,9 @@
       <li><a href="https://github.com/dceoy/opencode-action/tree/main/docs">Docs</a></li>
     </ul>
   </nav>
-</header>
+</div>
 
-<div class="hero" id="top">
+<div class="hero">
   <p class="release">Latest release: <a href="https://github.com/dceoy/opencode-action/releases/tag/v1.2.1">v1.2.1</a>, <time datetime="2026-12-22">22 December 2026</time></p>
   <h1>Run an OpenCode agent from a pull request comment</h1>
   <p><code>dceoy/opencode-action</code> is a composite GitHub Action. It installs OpenCode on your runner, hands it your prompt, and posts the answer back to the review thread. It can also run dispatched tasks and isolated pull request reviews.</p>
@@ -165,6 +194,7 @@
 <span class="good">done</span>  reply     final message posted to the thread</code></pre>
   </figure>
 </div>
+</header>
 
 <div class="body">
 <nav class="toc" aria-label="On this page">
@@ -500,28 +530,42 @@ jobs:
   if (navigator.clipboard && navigator.clipboard.writeText) {
     document.querySelectorAll(".box").forEach(function (box) {
       var bar = box.querySelector(".file");
-      var button = document.createElement("button");
       var name = bar.textContent.trim();
+      var slot = document.createElement("span");
+      var status = document.createElement("span");
+      var button = document.createElement("button");
       var timer;
+      slot.className = "copy-slot";
+      status.className = "copy-status";
+      status.setAttribute("role", "status");
       button.type = "button";
       button.className = "copy";
-      function label(text) {
-        button.textContent = text;
-        button.setAttribute("aria-label", text + ": " + name);
-      }
-      function flash(text) {
-        label(text);
+      button.textContent = "Copy";
+      button.setAttribute("aria-label", "Copy: " + name);
+      function clear() {
         clearTimeout(timer);
-        timer = setTimeout(function () { label("Copy"); }, 1800);
+        status.classList.remove("show");
+        status.textContent = "";
       }
-      label("Copy");
+      function report(text) {
+        clear();
+        status.textContent = text;
+        status.classList.add("show");
+        timer = setTimeout(function () {
+          status.classList.remove("show");
+          // Empty the live region once the fade is over.
+          timer = setTimeout(clear, 300);
+        }, 2000);
+      }
       button.addEventListener("click", function () {
+        clear();
         navigator.clipboard.writeText(box.querySelector("code").textContent + "\n").then(
-          function () { flash("Copied"); },
-          function () { flash("Copy failed"); }
+          function () { report("Copied"); },
+          function () { report("Copy failed"); }
         );
       });
-      bar.appendChild(button);
+      slot.append(status, button);
+      bar.appendChild(slot);
     });
   }
 
