@@ -1,181 +1,198 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
-<title>opencode-action Guide — OpenCode agent in GitHub Actions</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Guide to dceoy/opencode-action v1.2.1: run an OpenCode agent from GitHub Actions for inline review comments, pull request reviews, and dispatched tasks.">
+<link rel="icon" href="data:,">
+<title>opencode-action guide: run OpenCode in GitHub Actions</title>
 <style>
-  :root{
-    --bg:#f7f5f0; --surface:#fffdf8; --surface-2:#efece4; --ink:#1c1a15; --ink-2:#55503f;
-    --line:#ddd6c6; --accent:#b3540a; --accent-ink:#8f4206; --accent-soft:#f6e3d3;
-    --code-bg:#211d16; --code-ink:#f2ead8; --code-dim:#a89e83; --ok:#2e6b34; --warn:#9a6a00;
-    --radius:10px;
-    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfaf8;
+    --panel: #f3f1ed;
+    --ink: #1b1918;
+    --muted: #5e5955;
+    --line: #d8d3cc;
+    --accent: #8a4600;
+    --ok: #256029;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#14120e; --surface:#1d1a14; --surface-2:#262218; --ink:#ece5d3; --ink-2:#b3a98f;
-      --line:#3a3527; --accent:#e07f2e; --accent-ink:#f09a4e; --accent-soft:#3a2812;
-      --code-bg:#0d0b08; --code-ink:#f2ead8; --code-dim:#8d8265; --ok:#7fc483; --warn:#e0b34e;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121110;
+      --panel: #1b1918;
+      --ink: #efebe6;
+      --muted: #aaa39b;
+      --line: #393531;
+      --accent: #f0ae6a;
+      --ok: #8fcf93;
     }
   }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);line-height:1.75;font-size:16px}
-  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
-  a{color:var(--accent-ink)}
-  code{font-family:var(--font-mono);font-size:.88em;background:var(--surface-2);padding:.08em .38em;border-radius:5px;word-break:break-all}
-  .wrap{max-width:1020px;margin:0 auto;padding:0 20px}
-  /* nav */
-  nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
-  nav .wrap::-webkit-scrollbar{display:none}
-  nav a{color:var(--ink-2);text-decoration:none;font-size:.86rem;font-weight:600;padding:8px 10px;border-radius:8px;white-space:nowrap}
-  nav a:hover{color:var(--ink);background:var(--surface-2)}
-  nav a.brand{color:var(--ink);font-family:var(--font-mono);font-size:.92rem}
-  nav a.brand b{color:var(--accent)}
-  /* hero */
-  header{padding:56px 0 8px}
-  .kicker{font-family:var(--font-mono);font-size:.8rem;letter-spacing:.14em;color:var(--accent-ink);text-transform:uppercase;margin:0 0 14px}
-  h1{font-size:clamp(1.9rem,5.2vw,3rem);line-height:1.22;margin:0 0 16px;font-weight:800;letter-spacing:-.01em}
-  h1 .mono{font-family:var(--font-mono);font-weight:700}
-  .lede{font-size:1.08rem;color:var(--ink-2);max-width:46em;margin:0 0 26px}
-  .lede strong{color:var(--ink)}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 10px}
-  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-  .stat .v{font-family:var(--font-mono);font-size:1.25rem;font-weight:700;line-height:1.3}
-  .stat .k{font-size:.78rem;color:var(--ink-2);margin-top:2px}
-  .hero-links{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
-  .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:.92rem;padding:10px 18px;border-radius:9px;border:1px solid var(--line);color:var(--ink);background:var(--surface)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  @media (prefers-color-scheme: dark){ .btn.primary{color:#1c1206} }
-  /* sections */
-  section{padding:44px 0 6px}
-  h2{font-size:1.55rem;line-height:1.35;margin:0 0 8px;font-weight:800}
-  h2 .num{font-family:var(--font-mono);color:var(--accent);font-size:1.05rem;margin-right:10px}
-  h3{font-size:1.12rem;margin:26px 0 6px;font-weight:700}
-  p{margin:0 0 14px}
-  .sub{color:var(--ink-2);max-width:48em;margin-bottom:20px}
-  ul,ol{margin:0 0 14px;padding-left:1.4em}
-  li{margin-bottom:6px}
-  /* code blocks */
-  .codeblock{position:relative;background:var(--code-bg);border-radius:var(--radius);margin:0 0 18px;overflow:hidden}
-  .codeblock .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 0}
-  .codeblock .fname{font-family:var(--font-mono);font-size:.76rem;color:var(--code-dim)}
-  .copybtn{font-family:var(--font-mono);font-size:.76rem;background:transparent;color:var(--code-dim);border:1px solid #4a4433;border-radius:6px;padding:4px 12px;cursor:pointer;min-height:2.25rem}
-  .copybtn:hover{color:var(--code-ink);border-color:var(--code-dim)}
-  .copybtn.done{color:#9fd89f;border-color:#9fd89f}
-  .codeblock pre{margin:0;padding:10px 16px 16px;overflow-x:auto}
-  .codeblock code{background:none;padding:0;color:var(--code-ink);font-size:.83rem;line-height:1.65;word-break:normal;white-space:pre}
-  .codeblock .c{color:var(--code-dim)}
-  /* flow */
-  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 14px}
-  .flow button{font-family:var(--font-sans);text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 12px 10px;cursor:pointer;color:var(--ink)}
-  .flow button .n{font-family:var(--font-mono);font-size:.72rem;color:var(--accent-ink);display:block;margin-bottom:4px}
-  .flow button .t{font-weight:700;font-size:.9rem;line-height:1.4;display:block}
-  .flow button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
-  .flow-detail{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px}
-  .flow-detail h3{margin-top:0}
-  .flow-detail p:last-child{margin-bottom:0}
-  @media (max-width:760px){ .flow{grid-template-columns:1fr 1fr} }
-  /* tabs */
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0}
-  .tabs button{font-family:var(--font-sans);font-weight:700;font-size:.92rem;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;padding:10px 18px;cursor:pointer}
-  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
-  .tabpanel{background:var(--surface);border:1px solid var(--line);border-radius:0 var(--radius) var(--radius) var(--radius);padding:22px 22px 8px}
-  .tabpanel[hidden]{display:none}
-  /* tables */
-  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin-bottom:18px}
-  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px}
-  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{font-size:.8rem;letter-spacing:.05em;color:var(--ink-2);background:var(--surface-2)}
-  tr:last-child td{border-bottom:none}
-  td code{white-space:nowrap}
-  .filterbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-  .filterbar input{flex:1;min-width:200px;font-family:var(--font-sans);font-size:.95rem;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
-  .filterbar .count{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-2)}
-  /* cards */
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:18px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
-  .card h3{margin-top:0}
-  .card p:last-child,.card ul:last-child{margin-bottom:0}
-  .tag{display:inline-block;font-family:var(--font-mono);font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);margin-bottom:8px}
-  .tag.plain{background:var(--surface-2);color:var(--ink-2)}
-  /* toggle compare */
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-  .seg button{font-family:var(--font-sans);font-weight:700;font-size:.92rem;padding:9px 22px;background:var(--surface);color:var(--ink-2);border:none;cursor:pointer}
-  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
-  @media (prefers-color-scheme: dark){ .seg button[aria-pressed="true"]{color:#1c1206} }
-  /* callout */
-  .callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:14px 18px;margin-bottom:18px}
-  .callout p:last-child{margin-bottom:0}
-  .callout.warn{border-left-color:var(--warn)}
-  /* guarantees */
-  .guarantees{counter-reset:g;list-style:none;padding:0}
-  .guarantees li{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px 14px 52px;position:relative;margin-bottom:8px}
-  .guarantees li::before{counter-increment:g;content:counter(g,decimal-leading-zero);position:absolute;left:16px;top:14px;font-family:var(--font-mono);font-weight:700;color:var(--accent);font-size:.9rem}
-  .guarantees b{display:block;margin-bottom:2px}
-  footer{border-top:1px solid var(--line);margin-top:52px;padding:28px 0 44px;color:var(--ink-2);font-size:.88rem}
-  footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-  footer a{color:var(--ink-2)}
-  .small{font-size:.86rem;color:var(--ink-2)}
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-padding-top: 1.5rem; text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 0.9375rem/1.7 var(--mono);
+    overflow-wrap: break-word;
+  }
+  a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.25em; }
+  a:hover { color: var(--accent); text-decoration-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  p, ul, ol, dl, pre, table, figure { margin: 0; }
+  strong { font-weight: 700; }
+  code { font: inherit; color: var(--accent); overflow-wrap: anywhere; }
+
+  .skip { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--ink); color: var(--bg); z-index: 1; }
+  .skip:focus { top: 1rem; color: var(--bg); }
+
+  /* Frame: one bordered sheet, split by hairlines */
+  .sheet { max-width: 74rem; margin: 0 auto; border-inline: 1px solid var(--line); }
+  .top { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; align-items: center; justify-content: space-between; padding: 0.75rem var(--gutter); border-bottom: 1px solid var(--line); }
+  .sheet { --gutter: clamp(1rem, 4vw, 2.5rem); }
+  .brand { font-weight: 700; text-decoration: none; }
+  .top ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; list-style: none; padding: 0; }
+  .top a, .toc a { display: inline-block; padding-block: 0.3rem; }
+
+  .hero { padding: clamp(2.5rem, 7vw, 5rem) var(--gutter); border-bottom: 1px solid var(--line); }
+  .hero h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4.6vw, 2.375rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero > p { max-width: 68ch; color: var(--muted); }
+  .release { margin-bottom: 1.5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.75rem 2.5rem; }
+  .button { padding: 0.55rem 1.1rem; border: 1px solid var(--ink); text-decoration: none; }
+  .button:hover { border-color: var(--accent); }
+  .button.solid { background: var(--ink); color: var(--bg); }
+  .button.solid:hover { background: var(--accent); }
+
+  .term { border: 1px solid var(--line); background: var(--panel); }
+  .term figcaption, .file { padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
+  pre { padding: 1rem; overflow-x: auto; font: 0.8125rem/1.7 var(--mono); tab-size: 2; }
+  pre code { color: inherit; overflow-wrap: normal; }
+  .dim { color: var(--muted); }
+  .good { color: var(--ok); }
+  .hot { color: var(--accent); }
+
+  .body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
+  .toc { border-right: 1px solid var(--line); padding: 2.5rem 1rem 2.5rem var(--gutter); }
+  .toc ol { position: sticky; top: 2rem; list-style: none; padding: 0; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--accent); text-decoration: underline; }
+
+  section { padding: clamp(2rem, 5vw, 3.5rem) var(--gutter); }
+  section + section { border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 1rem; font-size: 1.25rem; line-height: 1.4; }
+  h3 { margin: 2.25rem 0 0.75rem; font-size: 1rem; line-height: 1.5; }
+  section > p, section > ul, section > ol, .note { max-width: 74ch; }
+  section > * + p, section > * + ul, section > * + ol, section > * + .box, section > * + .scroll, section > * + .note { margin-top: 1rem; }
+  section > ul { list-style: none; padding: 0; }
+  section > ul > li { position: relative; padding-left: 1.75rem; }
+  section > ul > li::before { content: "+"; content: "+" / ""; position: absolute; left: 0.25rem; color: var(--muted); }
+  section li + li { margin-top: 0.5rem; }
+  .steps { padding-left: 2.25rem; }
+  .steps li::marker { color: var(--muted); }
+
+  .box { border: 1px solid var(--line); background: var(--panel); }
+  .file { display: flex; gap: 1rem; align-items: center; justify-content: space-between; min-height: 2.75rem; }
+  .file > span { min-width: 0; overflow-wrap: anywhere; }
+  .copy { flex: none; min-height: 2rem; padding: 0.1rem 0.75rem; border: 1px solid var(--muted); border-radius: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+  .copy:hover { border-color: var(--accent); color: var(--accent); }
+
+  .note { padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; line-height: 1.6; }
+  .wide { min-width: 38rem; }
+  th, td { padding: 0.65rem 1rem; text-align: left; vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 400; }
+  tbody tr { border-top: 1px solid var(--line); }
+  tbody th { font-weight: 700; }
+  tbody th code { overflow-wrap: normal; white-space: nowrap; }
+
+  .filter { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-top: 1rem; }
+  .filter[hidden] { display: none; }
+  .filter input { flex: 1 1 12rem; min-width: 0; min-height: 2.5rem; padding: 0.4rem 0.75rem; border: 1px solid var(--muted); border-radius: 0; background: var(--bg); color: var(--ink); font: inherit; font-size: 1rem; }
+
+  footer { padding: 2rem var(--gutter); border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
+  footer p + p { margin-top: 0.5rem; }
+
+  @media (max-width: 56rem) {
+    .body { grid-template-columns: minmax(0, 1fr); }
+    .toc { border-right: 0; border-bottom: 1px solid var(--line); padding: 1rem var(--gutter); }
+    .toc ol { position: static; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  @media (forced-colors: active) {
+    .button.solid { border: 2px solid; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="sheet">
 
-<nav aria-label="Table of contents">
-  <div class="wrap">
-    <a class="brand" href="#top">dceoy/<b>opencode-action</b></a>
-    <a href="#quickstart">Quick start</a>
-    <a href="#flow">How it works</a>
-    <a href="#usage">Three ways to use it</a>
-    <a href="#models">Models &amp; secrets</a>
-    <a href="#runtime">Runtime v1 / v2</a>
-    <a href="#review">PR reviews</a>
-    <a href="#inputs">Inputs</a>
-    <a href="#security">Security</a>
-    <a href="#publishing">Publishing</a>
-  </div>
-</nav>
-
-<header id="top">
-  <div class="wrap">
-    <p class="kicker">GitHub Action · OpenCode agent</p>
-    <h1><span class="mono">opencode-action</span> —<br>Run the OpenCode agent in GitHub Actions</h1>
-    <p class="lede"><a href="https://github.com/dceoy/opencode-action">dceoy/opencode-action</a> is a composite action that runs the AI coding agent <strong>OpenCode</strong> as a GitHub Actions job. Just write <code>/opencode</code> (or <code>/oc</code>) in an inline comment on a pull request diff and the agent starts right there — explaining the change, suggesting fixes, and editing code. It also supports generic tasks via manual dispatch and automated PR reviews in an isolated environment using the <code>pr-review</code> skill from <code>pr-loop</code>.</p>
-    <div class="stats">
-      <div class="stat"><div class="v">v1.1.0</div><div class="k">Latest release (example action pin)</div></div>
-      <div class="stat"><div class="v">v2</div><div class="k">Default runtime (v1 also available)</div></div>
-      <div class="stat"><div class="v">24h</div><div class="k">Default minimum-release-age</div></div>
-      <div class="stat"><div class="v">2</div><div class="k">Reusable workflows (bot / review)</div></div>
-      <div class="stat"><div class="v">AGPL-3.0</div><div class="k">License</div></div>
-    </div>
-    <div class="hero-links">
-      <a class="btn primary" href="https://github.com/dceoy/opencode-action">GitHub repository →</a>
-      <a class="btn" href="https://github.com/dceoy/opencode-action/blob/main/docs/reusable-workflows.md">Reusable workflows documentation</a>
-      <a class="btn" href="https://opencode.ai">OpenCode official site</a>
-    </div>
-  </div>
+<header class="top">
+  <a class="brand" href="#top">opencode-action</a>
+  <nav aria-label="Project links">
+    <ul>
+      <li><a href="https://github.com/dceoy/opencode-action">GitHub</a></li>
+      <li><a href="https://github.com/dceoy/opencode-action/releases">Releases</a></li>
+      <li><a href="https://github.com/dceoy/opencode-action/tree/main/docs">Docs</a></li>
+    </ul>
+  </nav>
 </header>
 
-<main class="wrap">
+<div class="hero" id="top">
+  <p class="release">Latest release: <a href="https://github.com/dceoy/opencode-action/releases/tag/v1.2.1">v1.2.1</a>, <time datetime="2026-12-22">22 December 2026</time></p>
+  <h1>Run an OpenCode agent from a pull request comment</h1>
+  <p><code>dceoy/opencode-action</code> is a composite GitHub Action. It installs OpenCode on your runner, hands it your prompt, and posts the answer back to the review thread. It can also run dispatched tasks and isolated pull request reviews.</p>
+  <div class="actions">
+    <a class="button solid" href="#quickstart">Set it up</a>
+    <a class="button" href="https://github.com/dceoy/opencode-action">View the source</a>
+  </div>
+  <figure class="term">
+    <figcaption>Illustration of a default run, not captured output</figcaption>
+<pre tabindex="0" role="region" aria-label="Illustration of a default run"><code><span class="dim">review comment</span>  <span class="hot">/opencode explain this change</span>
 
-<!-- ============ QUICK START ============ -->
-<section id="quickstart">
-  <h2><span class="num">01</span>Quick start — 3 steps</h2>
-  <p class="sub">The minimal setup is just three things: register one secret, add one workflow file, then comment on a PR diff.</p>
+<span class="good">done</span>  resolve   newest stable v2 release, at least 24h old
+<span class="good">done</span>  exchange  OIDC token for an OpenCode App token
+<span class="good">done</span>  run       model opencode-go/kimi-k3, agent build
+<span class="good">done</span>  reply     final message posted to the thread</code></pre>
+  </figure>
+</div>
 
-  <h3>1. Register a provider secret</h3>
-  <p>In your repository's <strong>Settings → Secrets and variables → Actions</strong>, register the API key for the model provider you want to use. The example below uses OpenCode's <code>OPENCODE_API_KEY</code> (see <a href="#models">Models &amp; secrets</a> for the provider table).</p>
+<div class="body">
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#quickstart">Quick start</a></li>
+    <li><a href="#flow">How a run works</a></li>
+    <li><a href="#usage">Reusable workflows</a></li>
+    <li><a href="#models">Models and secrets</a></li>
+    <li><a href="#runtime">Runtimes</a></li>
+    <li><a href="#review">PR reviews</a></li>
+    <li><a href="#inputs">Inputs and outputs</a></li>
+    <li><a href="#security">Security</a></li>
+    <li><a href="#releases">Releases</a></li>
+  </ol>
+</nav>
 
-  <h3>2. Add a workflow</h3>
-  <div class="codeblock">
-    <div class="bar"><span class="fname">.github/workflows/opencode.yml</span><button class="copybtn" type="button">Copy</button></div>
-    <pre><code>---
+<main id="content" tabindex="-1">
+
+<section id="quickstart" aria-labelledby="quickstart-h">
+  <h2 id="quickstart-h">Quick start</h2>
+
+  <h3>1. Add a provider secret</h3>
+  <p>In <strong>Settings → Secrets and variables → Actions</strong>, add the API key for your model provider. This example uses <code>OPENCODE_API_KEY</code>; other providers are listed under <a href="#models">Models and secrets</a>.</p>
+
+  <h3>2. Add the workflow</h3>
+  <div class="box">
+    <div class="file"><span>.github/workflows/opencode.yml</span></div>
+<pre tabindex="0" role="region" aria-label="Quick start workflow"><code>---
 name: OpenCode
 on:
   pull_request_review_comment:
@@ -191,72 +208,57 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  <span class="c"># v7.0.1</span>
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  <span class="dim"># v7.0.1</span>
         with:
           persist-credentials: false
       - name: Run OpenCode
-        uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  <span class="c"># v1.1.0</span>
+        uses: dceoy/opencode-action@e48baab051be7eea31d8d031c3fe697e5e02d3b3  <span class="dim"># v1.2.1</span>
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
           model: opencode-go/kimi-k3</code></pre>
   </div>
-  <p>In the default configuration, <code>id-token: write</code> is required so the workflow's OIDC token can be exchanged for an OpenCode GitHub App token. This repository's convention is to pin action references to a <strong>full commit SHA</strong>, not a tag.</p>
+  <p>The default setup exchanges the workflow's OIDC token for an OpenCode GitHub App token, which is why <code>id-token: write</code> is required.</p>
+  <p class="note"><strong>Check who can trigger it.</strong> This <code>if</code> matches the comment text, not its author, and the action itself does not check authorship. To accept only owners, members, and collaborators, use the <a href="#bot">bot workflow</a> or add an <code>author_association</code> condition.</p>
 
-  <h3>3. Write an inline comment on a PR diff</h3>
-  <div class="codeblock">
-    <div class="bar"><span class="fname">PR review comment</span><button class="copybtn" type="button">Copy</button></div>
-    <pre><code>/opencode explain this change
-
-<span class="c"># The short trigger works too</span>
-/oc suggest a fix</code></pre>
+  <h3>3. Comment on a line of a pull request diff</h3>
+  <div class="box">
+    <div class="file"><span>Inline review comment</span></div>
+<pre tabindex="0" role="region" aria-label="Example trigger comment"><code>/opencode explain this change</code></pre>
   </div>
-  <p>The agent replies in that comment thread. You can change the trigger words with the <code>mentions</code> input (default <code>/opencode,/oc</code>).</p>
+  <p>The shorter <code>/oc</code> works too, for example <code>/oc suggest a fix</code>. Comments in the main pull request conversation are a different GitHub event and do not trigger this workflow.</p>
 </section>
 
-<!-- ============ FLOW ============ -->
-<section id="flow">
-  <h2><span class="num">02</span>How it works</h2>
-  <p class="sub">Five stages from comment to reply. Select a step to see its details.</p>
-  <div class="flow" role="group" aria-label="Execution flow">
-    <button type="button" data-step="0" aria-pressed="true"><span class="n">STEP 1</span><span class="t">Trigger</span></button>
-    <button type="button" data-step="1" aria-pressed="false"><span class="n">STEP 2</span><span class="t">Runtime resolution</span></button>
-    <button type="button" data-step="2" aria-pressed="false"><span class="n">STEP 3</span><span class="t">Token exchange</span></button>
-    <button type="button" data-step="3" aria-pressed="false"><span class="n">STEP 4</span><span class="t">Run OpenCode</span></button>
-    <button type="button" data-step="4" aria-pressed="false"><span class="n">STEP 5</span><span class="t">Reply / Publish</span></button>
-  </div>
-  <div class="flow-detail" id="flowDetail" aria-live="polite"></div>
-  <div class="callout">
-    <p><strong>How v2 handles credentials is the key point.</strong> In the default (OIDC) mode, GitHub credentials are not passed into OpenCode's environment, and <code>gh</code> runs unauthenticated. Only the launcher posts the final message as a reply to the review comment thread. To let the agent write code (<code>git push</code>), you need <code>use-github-token: true</code> plus persisted checkout credentials and a writable token.</p>
-  </div>
+<section id="flow" aria-labelledby="flow-h">
+  <h2 id="flow-h">How a run works</h2>
+  <p>With the default v2 runtime, a review comment goes through five steps.</p>
+  <ol class="steps">
+    <li><strong>Trigger.</strong> A review comment containing a trigger phrase starts the job. A fixed <code>prompt</code> replaces the comment text when you set one.</li>
+    <li><strong>Resolve.</strong> The action queries GitHub Releases for the newest stable OpenCode v2 release published at least <code>minimum-release-age</code> ago, then installs and verifies that exact version.</li>
+    <li><strong>Exchange.</strong> The launcher trades the OIDC token for an App token and keeps it in memory. OpenCode does not receive it.</li>
+    <li><strong>Run.</strong> OpenCode runs with your <code>model</code> and <code>agent</code>, and is stopped after <code>timeout-minutes</code>.</li>
+    <li><strong>Reply.</strong> The launcher posts only the final assistant message to the comment thread. Dispatched and fixed-prompt runs on other events post nothing.</li>
+  </ol>
+
+  <h3>Let the agent push code</h3>
+  <p>Default v2 runs cannot push, because OpenCode has no GitHub credentials. You have two options:</p>
+  <ul>
+    <li>Stay on v2, set <code>use-github-token: true</code>, persist the checkout credentials, and supply a token with write access. This enables <code>git push</code>; <code>gh</code> stays unauthenticated.</li>
+    <li>Set <code>runtime: v1</code>, which resolves an eligible stable v1 release instead.</li>
+  </ul>
+  <p class="note">In token mode, the persisted checkout credential can be read from OpenCode's shell. Treat it as exposed to the model and grant only what the task needs.</p>
 </section>
 
-<!-- ============ USAGE ============ -->
-<section id="usage">
-  <h2><span class="num">03</span>Three ways to use it</h2>
-  <p class="sub">You can call the action directly, or use one of two reusable workflows that keep the caller small.</p>
-  <div class="tabs" role="tablist" aria-label="Usage patterns">
-    <button type="button" role="tab" id="tab-direct" aria-controls="panel-direct" aria-selected="true">Direct action</button>
-    <button type="button" role="tab" id="tab-bot" aria-controls="panel-bot" aria-selected="false">opencode-bot.yml</button>
-    <button type="button" role="tab" id="tab-review" aria-controls="panel-review" aria-selected="false">opencode-review.yml</button>
-  </div>
+<section id="usage" aria-labelledby="usage-h">
+  <h2 id="usage-h">Reusable workflows</h2>
+  <p>Call the action directly, as in the quick start, when you want full control of the job. For a smaller caller file, use one of the two reusable workflows. Pinning the workflow to a commit also pins the action code it runs.</p>
 
-  <div class="tabpanel" id="panel-direct" role="tabpanel" aria-labelledby="tab-direct">
-    <p><span class="tag">Basic pattern</span></p>
-    <p>Call it directly from a step in your own workflow with <code>uses: dceoy/opencode-action@&lt;SHA&gt;</code>. The Quick start above uses this form. Use it when you want full control over the trigger (review comment / dispatch / arbitrary event), permissions, and whether to check out.</p>
-    <ul>
-      <li>When used directly via <code>workflow_dispatch</code>, the same inputs as <code>workflow_call</code> are available, and a <code>model</code> plus a non-empty <code>prompt</code> are required to run.</li>
-      <li>Outputs are <code>opencode-version</code>, <code>runtime</code> (<code>v1</code>/<code>v2</code>), and <code>cache-hit</code>.</li>
-    </ul>
-  </div>
-
-  <div class="tabpanel" id="panel-bot" role="tabpanel" aria-labelledby="tab-bot" hidden>
-    <p><span class="tag">Reusable workflow</span></p>
-    <p>A general-purpose bot for inline PR review comments with <code>/opencode</code> / <code>/oc</code>, manual dispatch, and arbitrary events with a fixed <code>prompt</code>. Review comments are accepted only when they come from an <strong>OWNER / MEMBER / COLLABORATOR</strong> and contain one of the <code>mentions</code> phrases (passing a <code>model</code> does not bypass this condition). For non-comment events, a non-empty <code>prompt</code> is required.</p>
-    <div class="codeblock">
-      <div class="bar"><span class="fname">caller workflow</span><button class="copybtn" type="button">Copy</button></div>
-      <pre><code>---
+  <h3 id="bot">Bot: <code>opencode-bot.yml</code></h3>
+  <p>Handles inline review comments, manual dispatch, and other events with a fixed <code>prompt</code>. It accepts review comments only from non-bot authors who are an <code>OWNER</code>, <code>MEMBER</code>, or <code>COLLABORATOR</code>, and only when the comment contains one of the <code>mentions</code>.</p>
+  <div class="box">
+    <div class="file"><span>Caller workflow for the bot</span></div>
+<pre tabindex="0" role="region" aria-label="Bot caller workflow"><code>---
 name: OpenCode
 on:
   pull_request_review_comment:
@@ -269,21 +271,19 @@ jobs:
       pull-requests: write
       id-token: write
       actions: read
-    uses: dceoy/opencode-action/.github/workflows/opencode-bot.yml@cda16d479232f0998a3046425dc43747f1c4c66e  <span class="c"># v1.1.0</span>
+    uses: dceoy/opencode-action/.github/workflows/opencode-bot.yml@e48baab051be7eea31d8d031c3fe697e5e02d3b3  <span class="dim"># v1.2.1</span>
     with:
       model: opencode-go/kimi-k3
     secrets:
       OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}</code></pre>
-    </div>
-    <p class="small">In v2, the bot posts a reply only for <code>pull_request_review_comment</code> events. For <code>workflow_dispatch</code> and fixed-prompt runs, the launcher posts nothing.</p>
   </div>
+  <p><code>model</code> is required. Events other than review comments, including <code>workflow_dispatch</code>, also need a non-empty <code>prompt</code>.</p>
 
-  <div class="tabpanel" id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden>
-    <p><span class="tag">Reusable workflow</span> <span class="tag plain">review-only</span></p>
-    <p>Runs automated reviews on <code>pull_request</code> events. It installs the external <code>pr-review</code> skill from <a href="https://github.com/dceoy/pr-loop">dceoy/pr-loop</a> pinned by SHA and runs it in an isolated review-only environment (see <a href="#review">PR reviews</a> for details). The default model is the currently free <code>opencode/deepseek-v4.1-flash-free</code>, so you can try it without a provider API key.</p>
-    <div class="codeblock">
-      <div class="bar"><span class="fname">caller workflow</span><button class="copybtn" type="button">Copy</button></div>
-      <pre><code>---
+  <h3 id="review-workflow">Review: <code>opencode-review.yml</code></h3>
+  <p>Reviews pull requests automatically. The default model, <code>opencode/deepseek-v4.1-flash-free</code>, is free for a limited time and needs no provider account or API key. Its availability and rate limits can change.</p>
+  <div class="box">
+    <div class="file"><span>Caller workflow for reviews</span></div>
+<pre tabindex="0" role="region" aria-label="Review caller workflow"><code>---
 name: OpenCode review
 on:
   pull_request:
@@ -296,35 +296,38 @@ jobs:
       pull-requests: write
       id-token: write
       actions: read
-    uses: dceoy/opencode-action/.github/workflows/opencode-review.yml@cda16d479232f0998a3046425dc43747f1c4c66e  <span class="c"># v1.1.0</span></code></pre>
-    </div>
-    <p class="small">This example assumes trusted same-repository PRs. For PRs from public forks, GitHub does not pass secrets and <code>GITHUB_TOKEN</code> is read-only (the same applies to Dependabot PRs).</p>
+    uses: dceoy/opencode-action/.github/workflows/opencode-review.yml@e48baab051be7eea31d8d031c3fe697e5e02d3b3  <span class="dim"># v1.2.1</span></code></pre>
   </div>
+  <p>This assumes pull requests from branches in the same repository. For public forks and Dependabot, GitHub withholds Actions secrets and makes <code>GITHUB_TOKEN</code> read-only.</p>
+  <p class="note">Both workflows refer to the action with GitHub's <code>$/</code> self-repository syntax, which GitHub Enterprise Server does not support.</p>
 </section>
 
-<!-- ============ MODELS ============ -->
-<section id="models">
-  <h2><span class="num">04</span>Models and secrets</h2>
-  <p class="sub">Specify the <code>model</code> input in <code>provider/model</code> format and pass the corresponding API key as a secret. Your provider account needs sufficient credit / quota.</p>
-  <div class="tablewrap">
-    <table>
-      <thead><tr><th>Provider</th><th>Example model</th><th>Secret</th></tr></thead>
+<section id="models" aria-labelledby="models-h">
+  <h2 id="models-h">Models and secrets</h2>
+  <p>Set <code>model</code> to a <code>provider/model</code> value and pass the matching API key. The provider account needs enough credit or quota.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Providers, example models, and secrets">
+    <table class="wide">
+      <thead><tr><th scope="col">Provider</th><th scope="col">Example model</th><th scope="col">Secret</th></tr></thead>
       <tbody>
-        <tr><td>OpenCode</td><td><code>opencode-go/kimi-k3</code></td><td><code>OPENCODE_API_KEY</code></td></tr>
-        <tr><td>OpenRouter</td><td><code>openrouter/openrouter/free</code></td><td><code>OPENROUTER_API_KEY</code></td></tr>
-        <tr><td>Anthropic</td><td><code>anthropic/claude-opus-5</code></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
-        <tr><td>OpenAI</td><td><code>openai/gpt-5.6-sol</code></td><td><code>OPENAI_API_KEY</code></td></tr>
-        <tr><td>Sakura AI Engine (bundled)</td><td><code>sakura/gpt-oss-120b</code></td><td><code>SAKURA_AI_ENGINE_API_KEY</code></td></tr>
-        <tr><td>Custom provider</td><td><code>myprovider/my-model</code></td><td>Provider-specific</td></tr>
+        <tr><th scope="row">OpenCode</th><td><code>opencode-go/kimi-k3</code></td><td><code>OPENCODE_API_KEY</code></td></tr>
+        <tr><th scope="row">OpenRouter</th><td><code>openrouter/openrouter/free</code></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+        <tr><th scope="row">Anthropic</th><td><code>anthropic/claude-opus-5</code></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+        <tr><th scope="row">OpenAI</th><td><code>openai/gpt-5.6-sol</code></td><td><code>OPENAI_API_KEY</code></td></tr>
+        <tr><th scope="row">Sakura AI Engine</th><td><code>sakura/gpt-oss-120b</code></td><td><code>SAKURA_AI_ENGINE_API_KEY</code></td></tr>
+        <tr><th scope="row">Custom</th><td><code>myprovider/my-model</code></td><td>Provider-specific</td></tr>
       </tbody>
     </table>
   </div>
-  <p>In addition to the above, the reusable workflows also accept <code>GOOGLE_GENERATIVE_AI_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>, <code>XAI_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>CEREBRAS_API_KEY</code>, and <code>MOONSHOT_API_KEY</code> as secrets. Pass only the secret required for the model you chose.</p>
+  <p>The reusable workflows also accept <code>GOOGLE_GENERATIVE_AI_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>, <code>XAI_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>CEREBRAS_API_KEY</code>, <code>MOONSHOT_API_KEY</code>, and an optional <code>GH_TOKEN</code>. Pass only the ones your run needs.</p>
+
+  <h3>Sakura AI Engine</h3>
+  <p>The bundled configuration already defines the <code>sakura</code> provider, so its models work without an <code>opencode.json</code>. The model IDs are listed in the <a href="https://github.com/dceoy/opencode-action/blob/v1.2.1/.opencode/opencode.jsonc">v1.2.1 catalog</a>. Leave <code>variant</code> empty for these models, because the catalog declares none.</p>
+
   <h3>Custom providers</h3>
-  <p>Providers not built into OpenCode (many are OpenAI-compatible APIs) can be defined in <code>opencode.json</code> at the repository root. Sakura AI Engine is the exception: it is already configured as the <code>sakura</code> provider in the bundled toolkit, so you can normally use <code>sakura/*</code> models without an <code>opencode.json</code>.</p>
-  <div class="codeblock">
-    <div class="bar"><span class="fname">opencode.json</span><button class="copybtn" type="button">Copy</button></div>
-    <pre><code>{
+  <p>Define any other OpenAI-compatible provider in <code>opencode.json</code> at the repository root, then expose its key to the action step through <code>env</code>.</p>
+  <div class="box">
+    <div class="file"><span>opencode.json</span></div>
+<pre tabindex="0" role="region" aria-label="Custom provider configuration"><code>{
   "$schema": "https://opencode.ai/config.json",
   "provider": {
     "myprovider": {
@@ -341,274 +344,203 @@ jobs:
   }
 }</code></pre>
   </div>
-  <div class="callout warn">
-    <p><strong>Treat project-side provider configuration as trusted input.</strong> Because the configuration can control <code>baseURL</code> and request headers, an untrusted change could send credentials to a different endpoint. Restrict workflow triggers and access to secrets appropriately. Note that in review-only runs project configuration is disabled, so custom providers cannot be used (use a built-in provider instead).</p>
-  </div>
+  <p class="note"><strong>Treat this file as trusted input.</strong> It controls <code>baseURL</code> and request headers, so an untrusted change could send your key to another endpoint. Review-only runs ignore project configuration, so custom providers are unavailable there.</p>
+  <p>See the <a href="https://github.com/dceoy/opencode-action/blob/main/docs/custom-providers.md">custom provider guide</a> for <code>/v1/responses</code> APIs and variant handling.</p>
 </section>
 
-<!-- ============ RUNTIME ============ -->
-<section id="runtime">
-  <h2><span class="num">05</span>Runtime — v1 and v2</h2>
-  <p class="sub">Use the <code>runtime</code> input to choose the OpenCode generation. Both resolve the latest stable release published at least <code>minimum-release-age</code> (default 24h) ago from GitHub Releases and install that exact version. If there is no eligible release or the API fails, the run <strong>fails</strong> rather than installing an unverified fallback.</p>
-  <div class="seg" role="group" aria-label="Runtime comparison">
-    <button type="button" id="segV2" aria-pressed="true">v2 (default)</button>
-    <button type="button" id="segV1" aria-pressed="false">v1</button>
-  </div>
-  <div class="tablewrap">
-    <table>
-      <thead><tr><th>Aspect</th><th id="rtColHead">OpenCode v2</th></tr></thead>
-      <tbody id="rtBody"></tbody>
+<section id="runtime" aria-labelledby="runtime-h">
+  <h2 id="runtime-h">Runtimes</h2>
+  <p><code>runtime</code> selects the OpenCode generation: <code>v2</code> by default, or <code>v1</code>. These are OpenCode versions, separate from this action's own version number.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison of the v2 and v1 runtimes">
+    <table class="wide">
+      <thead><tr><th scope="col">Behavior</th><th scope="col">v2 (default)</th><th scope="col">v1</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Command</th><td><code>opencode run --standalone</code></td><td><code>opencode github run</code></td></tr>
+        <tr><th scope="row">App token</th><td>Exchanged and held by the launcher</td><td>Exchanged inside OpenCode</td></tr>
+        <tr><th scope="row">GitHub access</th><td>No credentials in OpenCode's environment; <code>gh</code> is unauthenticated</td><td>Handled by OpenCode's GitHub integration</td></tr>
+        <tr><th scope="row">Review prompt</th><td>Empty or <code>/pr-review</code> only</td><td><code>/pr-review</code> or plain-text focus</td></tr>
+        <tr><th scope="row">Review-only version</th><td>Any eligible v2 release</td><td>v1.2.14 or newer</td></tr>
+      </tbody>
     </table>
   </div>
-  <p class="small">You can extend the delay with <code>minimum-release-age: 7d</code>, or disable it with <code>0s</code>. Supported units are <code>s</code> / <code>m</code> / <code>h</code> / <code>d</code> / <code>w</code>. Drafts, prereleases, and versions from other majors are excluded.</p>
+
+  <h3>Release age</h3>
+  <p>The action waits 24 hours before it adopts a new OpenCode release. Set <code>minimum-release-age: 7d</code> to wait longer or <code>0s</code> to disable the delay. Units are <code>s</code>, <code>m</code>, <code>h</code>, <code>d</code>, and <code>w</code>.</p>
+  <p>Drafts, prereleases, and other major versions are skipped. If nothing qualifies or the API request fails, the run fails instead of installing an unverified version.</p>
 </section>
 
-<!-- ============ REVIEW ============ -->
-<section id="review">
-  <h2><span class="num">06</span>Pull request reviews — Isolated review-only runs</h2>
-  <p class="sub"><code>opencode-review.yml</code> is a read-only review design separate from normal bot runs. The review behavior itself is not bundled; it imports the <code>pr-review</code> skill from <code>pr-loop</code> at an immutable commit SHA (the former bundled <code>/review-pr</code> command and dedicated agent have been removed).</p>
-  <div class="cards">
-    <div class="card">
-      <h3>Restricted scope</h3>
-      <p>Only PRs that are not drafts, not from bots, and opened by trusted repository collaborators are in scope. Model selection does not change this restriction.</p>
-    </div>
-    <div class="card">
-      <h3>Disposable HOME</h3>
-      <p>Review-only runs use a disposable HOME under the runner's temporary directory (with separate XDG paths) and clean it up on exit. Project configuration and external skill discovery are disabled, and OpenCode is freshly installed.</p>
-    </div>
-    <div class="card">
-      <h3>Frozen evidence</h3>
-      <p>Repository content is read via Git blobs (<code>git/blobs/&lt;SHA&gt;</code>), not checkout files. A symlink in the checkout cannot redirect reads to the runner's credentials.</p>
-    </div>
-    <div class="card">
-      <h3>Publishes a single COMMENT only</h3>
-      <p>The upstream skill freezes base/head snapshots and publishes only findings verified against evidence as a single <code>COMMENT</code> review tied to the target commit. It never approves, requests changes, merges, or modifies the repository.</p>
-    </div>
-    <div class="card">
-      <h3>Restricted API adapter</h3>
-      <p>GitHub operations are structured requests only, via the native <code>pr-review-api</code> tool. Shell expressions, arbitrary CLI flags, and file inputs are not accepted, and invalid payloads are rejected fail-closed.</p>
-    </div>
-    <div class="card">
-      <h3>Token verification</h3>
-      <p>Before publishing, the App token's identity is verified with a create/delete probe of an unsubmitted pending review. The token is never written to a file or exposed in outputs.</p>
-    </div>
+<section id="review" aria-labelledby="review-h">
+  <h2 id="review-h">Pull request reviews</h2>
+  <p>Review-only runs load the external <a href="https://github.com/dceoy/pr-loop/tree/main/skills/pr-review"><code>pr-review</code> skill</a> from <code>dceoy/pr-loop</code>, pinned to a commit. v1.2.1 of this action uses pr-loop v2.0.4 by default.</p>
+  <ul>
+    <li><strong>Who gets reviewed.</strong> The review workflow covers non-draft, non-bot pull requests opened by an owner, member, or collaborator.</li>
+    <li><strong>What it publishes.</strong> One <code>COMMENT</code> review tied to the reviewed commit. It never approves, requests changes, merges, or edits the repository.</li>
+    <li><strong>What it reads.</strong> Repository content comes from Git blobs at the frozen commits, not from checkout files, so a symlink cannot redirect a read to runner credentials.</li>
+    <li><strong>What it can use.</strong> Tools are denied by default. The agent gets the skill, its reference files, file globbing, and a restricted GitHub API tool.</li>
+    <li><strong>Where it runs.</strong> A temporary home directory with a fresh OpenCode install, removed afterward. Project configuration and other skills are disabled.</li>
+  </ul>
+  <p class="note"><strong>This is not an operating-system sandbox.</strong> The limits are OpenCode tool permissions. Use a trusted runner.</p>
+
+  <h3>Focus a review</h3>
+  <p>Plain-text focus needs the v1 runtime:</p>
+  <div class="box">
+    <div class="file"><span>Inputs for opencode-review.yml</span></div>
+<pre tabindex="0" role="region" aria-label="Focused review inputs"><code>with:
+  runtime: v1
+  prompt: Focus on security and regression risks.</code></pre>
   </div>
-  <div class="callout warn">
-    <p><strong>This is not an OS sandbox.</strong> The review agent's restrictions are a boundary enforced by OpenCode tool permissions. Run it on a trusted runner and keep <code>pull-requests: write</code> to the minimum necessary scope. The v2 review path accepts only an empty prompt or <code>/pr-review</code>; free-text review focus is available only with <code>runtime: v1</code> (e.g. <code>prompt: Focus on security and performance.</code>). Review-only v1 requires OpenCode v1.2.14 or later.</p>
-  </div>
-  <p>To use review-only from the direct action, you need <code>review-only: 'true'</code>, <code>use-bundled-toolkit: 'true'</code> (required), the full commit SHA for <code>pr-review-ref</code>, and the target PR's URL and head SHA. Review-only runs do not use the OpenCode binary cache.</p>
+
+  <h3>Review from the action or the bot</h3>
+  <p>Set <code>review-only</code> to true and leave <code>use-bundled-toolkit</code> on. The run also needs a pull request URL and full head SHA:</p>
+  <ul>
+    <li>On <code>pull_request</code> events, both come from the event.</li>
+    <li>For manual runs of the action, set <code>PR_REVIEW_URL</code> and <code>PR_REVIEW_HEAD_SHA</code> in <code>env</code>.</li>
+    <li>For manual runs of the bot, set the <code>pr-review-url</code> and <code>pr-review-head-sha</code> inputs.</li>
+  </ul>
+  <p>On v2, review-only accepts <code>pull_request</code>, <code>pull_request_target</code>, and <code>workflow_dispatch</code> events. The runner needs a GitHub CLI whose <code>gh skill</code> command supports the OpenCode agent; the project tests with v2.104.0. The <a href="https://github.com/dceoy/opencode-action/blob/main/docs/pull-request-reviews.md">review documentation</a> covers the API tool and token checks.</p>
 </section>
 
-<!-- ============ INPUTS ============ -->
-<section id="inputs">
-  <h2><span class="num">07</span>Inputs reference</h2>
-  <p class="sub">All of the action's inputs, filterable by text. The reusable workflows expose almost the same inputs; <code>runs-on</code> exists only on the reusable side.</p>
-  <div class="filterbar">
-    <input type="search" id="inputFilter" placeholder="Filter by input name or description…" aria-label="Filter inputs" />
-    <span class="count" id="inputCount"></span>
+<section id="inputs" aria-labelledby="inputs-h">
+  <h2 id="inputs-h">Inputs and outputs</h2>
+  <p>These are the action's inputs in v1.2.1. Only <code>model</code> is required.</p>
+  <div class="filter" hidden>
+    <label for="input-filter">Filter inputs</label>
+    <input type="search" id="input-filter" autocomplete="off" spellcheck="false">
+    <span id="input-count" class="dim" role="status"></span>
   </div>
-  <div class="tablewrap">
-    <table>
-      <thead><tr><th>Input</th><th>Default</th><th>Description</th></tr></thead>
-      <tbody id="inputsBody"></tbody>
+  <div class="scroll" tabindex="0" role="region" aria-label="Action inputs">
+    <table class="wide">
+      <thead><tr><th scope="col">Input</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead>
+      <tbody id="input-rows">
+        <tr><th scope="row"><code>model</code></th><td>Required</td><td>Model in <code>provider/model</code> format.</td></tr>
+        <tr><th scope="row"><code>agent</code></th><td><code>build</code></td><td>Primary agent. A slash command can override it, and review-only runs always use their own restricted agent.</td></tr>
+        <tr><th scope="row"><code>prompt</code></th><td>Event comment</td><td>Fixed prompt to use instead of the triggering comment.</td></tr>
+        <tr><th scope="row"><code>mentions</code></th><td><code>/opencode,/oc</code></td><td>Comma-separated, case-insensitive trigger phrases.</td></tr>
+        <tr><th scope="row"><code>variant</code></th><td>Empty</td><td>Provider-specific reasoning effort. Leave empty unless the model supports it.</td></tr>
+        <tr><th scope="row"><code>share</code></th><td><code>false</code></td><td>Share the OpenCode session.</td></tr>
+        <tr><th scope="row"><code>use-github-token</code></th><td><code>false</code></td><td>Use the workflow token from <code>GITHUB_TOKEN</code> instead of exchanging OIDC for an App token.</td></tr>
+        <tr><th scope="row"><code>runtime</code></th><td><code>v2</code></td><td>OpenCode generation, <code>v1</code> or <code>v2</code>.</td></tr>
+        <tr><th scope="row"><code>minimum-release-age</code></th><td><code>24h</code></td><td>Minimum age of the OpenCode release to install, such as <code>7d</code> or <code>0s</code>.</td></tr>
+        <tr><th scope="row"><code>use-bundled-toolkit</code></th><td><code>true</code></td><td>Install the bundled provider configuration, or the review support files for review-only runs.</td></tr>
+        <tr><th scope="row"><code>review-only</code></th><td><code>false</code></td><td>Install the <code>pr-review</code> skill and run an isolated review.</td></tr>
+        <tr><th scope="row"><code>pr-review-ref</code></th><td>Commit of pr-loop v2.0.4</td><td>Full pr-loop commit SHA that supplies the skill. The v1.2.1 default is <code>3dd0a8c89a739051df0c37b3dac99f18ace03f8a</code>.</td></tr>
+        <tr><th scope="row"><code>timeout-minutes</code></th><td><code>60</code></td><td>Stop OpenCode after this many minutes. Needs <code>timeout</code> or <code>gtimeout</code> on the runner; without either, no limit is enforced.</td></tr>
+        <tr><th scope="row"><code>oidc-base-url</code></th><td><code>https://api.opencode.ai</code></td><td>OIDC exchange URL for a custom GitHub App installation.</td></tr>
+      </tbody>
     </table>
   </div>
-  <p class="small">Outputs: <code>opencode-version</code> / <code>runtime</code> / <code>cache-hit</code>.</p>
 
-  <h3>Sakura AI Engine model sync</h3>
-  <p>An optional sync workflow discovers chat-capable Sakura AI Engine models and automatically opens or updates a PR when the catalog changes. Enabling it requires the <code>SAKURA_AI_ENGINE_API_KEY</code> secret. PR creation uses the repository's standard <code>GITHUB_TOKEN</code> (<code>contents: write</code> / <code>pull-requests: write</code>); no additional token secret is needed. However, because events created by <code>GITHUB_TOKEN</code> do not start new workflows, this sync PR will not automatically trigger <code>pull_request</code> workflows.</p>
+  <h3>Reusable workflow differences</h3>
+  <ul>
+    <li>Both workflows add <code>runs-on</code>, which defaults to <code>ubuntu-latest</code>.</li>
+    <li>The bot adds <code>pr-review-url</code> and <code>pr-review-head-sha</code>.</li>
+    <li>The review workflow makes <code>model</code> optional, defaults <code>prompt</code> to <code>/pr-review</code>, and does not expose <code>review-only</code> or <code>pr-review-ref</code>.</li>
+  </ul>
 
-  <h3>Releases</h3>
-  <p>The release workflow runs automatically on <strong>Mondays at 09:15 JST</strong> in weeks when target files have changed, and can also be run manually with major / minor / patch specified. After publishing, it updates the major version tag and opens a PR to update the SHA pins. This release → pin-update PR cycle keeps consumers' SHA pins fresh.</p>
-</section>
-
-<!-- ============ SECURITY ============ -->
-<section id="security">
-  <h2><span class="num">08</span>Security — Token modes and trust boundaries</h2>
-  <p class="sub">There are two modes for passing the GitHub token, with clearly different trade-offs.</p>
-  <div class="cards">
-    <div class="card">
-      <p><span class="tag">Default</span></p>
-      <h3>OIDC → App token exchange</h3>
-      <p><code>use-github-token: false</code>. Exchanges the workflow's OIDC token for an OpenCode GitHub App token (<code>id-token: write</code> required). In v2, neither the App token nor the OIDC credentials are passed to OpenCode itself or its child processes; the launcher holds them in memory. <code>gh</code> is unauthenticated.</p>
-    </div>
-    <div class="card">
-      <p><span class="tag plain">Explicitly enabled</span></p>
-      <h3>Use the workflow token</h3>
-      <p><code>use-github-token: true</code>. This is required for runs that write code (<code>git push</code>). However, in token mode the persisted checkout credentials are readable from OpenCode's shell, and <strong>the token is not isolated from the model</strong>. Scope it to least privilege.</p>
-    </div>
+  <h3>Outputs of the action</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="Action outputs">
+    <table class="wide">
+      <thead><tr><th scope="col">Output</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>opencode-version</code></th><td>OpenCode version resolved for the run.</td></tr>
+        <tr><th scope="row"><code>runtime</code></th><td>Selected generation, <code>v1</code> or <code>v2</code>.</td></tr>
+        <tr><th scope="row"><code>cache-hit</code></th><td>Whether the OpenCode binary came from the cache. Empty for review-only runs, which always install a fresh copy.</td></tr>
+      </tbody>
+    </table>
   </div>
-  <ol class="guarantees">
-    <li><b>No unverified fallback</b>If runtime resolution finds no eligible stable release or the Releases API fails, the run fails instead of installing a guessed version.</li>
-    <li><b>Publishing only with a verified token</b>The default review-publishing path requires an OpenCode App token that has passed the identity probe. Absence or mismatch is fail-closed.</li>
-    <li><b>Tokens are not retained</b>The App token is never written to a file or included in the action's outputs. The v2 launcher holds it in memory only.</li>
-    <li><b>Trigger trust gate</b>Accepting a bot review comment requires both OWNER / MEMBER / COLLABORATOR authorship and a mentions match (when calling the action directly, gate this on the caller side).</li>
-    <li><b>Permission ceiling for reusable workflows</b>The callee is capped at <code>contents: read</code> and cannot be raised even if the caller holds stronger permissions. A separately passed <code>GH_TOKEN</code> is outside this ceiling.</li>
-    <li><b>Reviews are read-only by default</b>The review-only agent is deny-by-default, allowing only skill reads, trusted reference reads, and the native API tool. Formatters and language servers are also disabled.</li>
-  </ol>
 </section>
 
-<!-- ============ PUBLISHING ============ -->
-<section id="publishing">
-  <h2><span class="num">09</span>Publishing</h2>
-  <p>This page is published on <strong>GitHub Pages</strong>: <a href="https://dceoy.github.io/opencode-action/">dceoy.github.io/opencode-action</a>. It is served from <code>index.html</code> at the root of the <code>gh-pages</code> branch (commit <code>9de9821</code>). To update it, replace <code>index.html</code> on the <code>gh-pages</code> branch.</p>
+<section id="security" aria-labelledby="security-h">
+  <h2 id="security-h">Security</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison of token modes on the v2 runtime">
+    <table class="wide">
+      <thead><tr><th scope="col">On v2</th><th scope="col">App token (default)</th><th scope="col">Workflow token</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Setting</th><td><code>use-github-token: false</code></td><td><code>use-github-token: true</code></td></tr>
+        <tr><th scope="row">Needs</th><td><code>id-token: write</code></td><td><code>GITHUB_TOKEN</code> in <code>env</code></td></tr>
+        <tr><th scope="row">Exposed to the model</th><td>Not through OpenCode's environment</td><td>Yes, if checkout credentials are persisted</td></tr>
+        <tr><th scope="row">Can push code</th><td>No</td><td>Yes, with persisted credentials and write access</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>Pin the action and the reusable workflows to a full commit SHA, as the examples do.</li>
+    <li>With the default App token, a review is published only after the token's identity is verified. If that check fails, nothing is published.</li>
+    <li>The reusable workflows cap the caller's <code>GITHUB_TOKEN</code> at <code>contents: read</code>, even if the caller grants more. A separate <code>GH_TOKEN</code> secret is not covered by that cap.</li>
+    <li>Provider API keys are passed to OpenCode, so restrict who can trigger runs.</li>
+  </ul>
+</section>
+
+<section id="releases" aria-labelledby="releases-h">
+  <h2 id="releases-h">Releases</h2>
+  <p>This page describes v1.2.1, commit <code>e48baab</code>. What changed recently:</p>
+  <ul>
+    <li><strong><a href="https://github.com/dceoy/opencode-action/releases/tag/v1.2.1">v1.2.1</a></strong> (22 December 2026) moves the default <code>pr-review</code> skill to pr-loop v2.0.4.</li>
+    <li><strong><a href="https://github.com/dceoy/opencode-action/releases/tag/v1.2.0">v1.2.0</a></strong> (22 December 2026) moves the skill to the pr-loop v2 series and simplifies OpenCode binary verification. Inputs and outputs are unchanged.</li>
+    <li><strong>On <code>main</code>, not released.</strong> As of 29 December 2026 (<code>8aab6a0</code>), only CI, documentation pins, and development dependencies differ. The action, its scripts, the bundled configuration, and both reusable workflows are identical to v1.2.1.</li>
+  </ul>
+  <p>A <a href="https://github.com/dceoy/opencode-action/blob/main/.github/workflows/release.yml">release workflow</a> runs every Monday at 09:15 JST when eligible files have changed, or manually. After publishing, it moves the major version tag and opens a pull request that refreshes the SHA pins.</p>
+  <p>The repository also has a daily <a href="https://github.com/dceoy/opencode-action/blob/main/.github/workflows/sync-sakura-models.yml">Sakura model sync</a>, which opens or updates a pull request when the provider's chat-model catalog changes.</p>
 </section>
 
 </main>
+</div>
 
 <footer>
-  <div class="wrap">
-    <div class="cols">
-      <div>
-        <p><strong>dceoy/opencode-action</strong><br>OpenCode agent in GitHub Actions.<br>License: AGPL-3.0</p>
-      </div>
-      <div>
-        <p>Repository documentation<br>
-        <a href="https://github.com/dceoy/opencode-action/blob/main/docs/reusable-workflows.md">Reusable workflows</a><br>
-        <a href="https://github.com/dceoy/opencode-action/blob/main/docs/pull-request-reviews.md">Pull request reviews</a><br>
-        <a href="https://github.com/dceoy/opencode-action/blob/main/docs/custom-providers.md">Custom providers</a></p>
-      </div>
-      <div>
-        <p>Related projects<br>
-        <a href="https://github.com/dceoy/pr-loop">dceoy/pr-loop</a> (source of the pr-review skill)<br>
-        <a href="https://opencode.ai">OpenCode</a></p>
-      </div>
-    </div>
-    <p class="small">The content of this page is based on the repository's README and docs (as of v1.1.0). Refer to the repository for the latest specification.</p>
-  </div>
+  <p><a href="https://github.com/dceoy/opencode-action">dceoy/opencode-action</a> is licensed under <a href="https://github.com/dceoy/opencode-action/blob/main/LICENSE">AGPL-3.0</a>.</p>
+  <p>More detail: <a href="https://github.com/dceoy/opencode-action/blob/main/docs/reusable-workflows.md">reusable workflows</a>, <a href="https://github.com/dceoy/opencode-action/blob/main/docs/pull-request-reviews.md">pull request reviews</a>, <a href="https://github.com/dceoy/opencode-action/blob/main/docs/custom-providers.md">custom providers</a>.</p>
 </footer>
+</div>
 
 <script>
-(function(){
+(function () {
   "use strict";
 
-  /* ---- copy buttons ---- */
-  document.querySelectorAll(".codeblock").forEach(function(block){
-    var btn = block.querySelector(".copybtn");
-    var code = block.querySelector("pre code");
-    if(!btn || !code) return;
-    btn.addEventListener("click", function(){
-      var text = code.textContent;
-      function done(){
-        btn.textContent = "Copied";
-        btn.classList.add("done");
-        setTimeout(function(){ btn.textContent = "Copy"; btn.classList.remove("done"); }, 1600);
+  // Copy buttons exist only where the Clipboard API does.
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    document.querySelectorAll(".box").forEach(function (box) {
+      var bar = box.querySelector(".file");
+      var button = document.createElement("button");
+      var name = bar.textContent.trim();
+      var timer;
+      button.type = "button";
+      button.className = "copy";
+      function label(text) {
+        button.textContent = text;
+        button.setAttribute("aria-label", text + ": " + name);
       }
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(text).then(done, done);
-      } else {
-        var ta = document.createElement("textarea");
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); } catch(e){}
-        document.body.removeChild(ta); done();
+      function flash(text) {
+        label(text);
+        clearTimeout(timer);
+        timer = setTimeout(function () { label("Copy"); }, 1800);
       }
-    });
-  });
-
-  /* ---- flow steps ---- */
-  var steps = [
-    { title:"STEP 1 — Trigger",
-      body:"<p>It starts with the <code>pull_request_review_comment</code> event (on creation). The job proceeds only when, via the caller workflow's <code>if</code> condition or the reusable workflow's gate, the comment body contains one of the <code>mentions</code> (default <code>/opencode</code>, <code>/oc</code>) and the author is an OWNER / MEMBER / COLLABORATOR. For fixed tasks, you can also start it with the <code>prompt</code> input or <code>workflow_dispatch</code>.</p>" },
-    { title:"STEP 2 — Runtime resolution",
-      body:"<p>The action queries GitHub Releases with the job token, selects the latest stable release that matches the <code>runtime</code> major (default <code>v2</code>), is not a draft or prerelease, and was published at least <code>minimum-release-age</code> (default 24h) ago, then installs that exact version. If there is no eligible version or the API fails, it fails rather than installing an unverified alternative. Review-only runs do not use the binary cache.</p>" },
-    { title:"STEP 3 — Token exchange",
-      body:"<p>By default, the workflow's OIDC token is exchanged for an OpenCode GitHub App token (<code>oidc-base-url</code> defaults to <code>https://api.opencode.ai</code>). The v2 launcher performs the exchange before starting OpenCode and holds the App token in memory. Neither the App token nor the OIDC request credentials are passed to OpenCode itself or its child processes. With <code>use-github-token: true</code>, the workflow token is used instead of this exchange.</p>" },
-    { title:"STEP 4 — Run OpenCode",
-      body:"<p>OpenCode runs with the <code>model</code> (in <code>provider/model</code> format), the <code>agent</code> (default <code>build</code>, overridable with a slash command), and the provider's API key passed via environment variables. It is cut off by <code>timeout-minutes</code> (default 60). Session sharing is also available with <code>share: true</code>. Normal runs include the bundled toolkit's provider configuration (e.g. Sakura) (<code>use-bundled-toolkit</code>).</p>" },
-    { title:"STEP 5 — Reply / Publish",
-      body:"<p>In v2's default (OIDC) mode, the launcher extracts only the final assistant message from the CLI's JSON output and posts it as a reply to the root of the original review comment thread. Dispatch and fixed-prompt runs post nothing. In review-only runs, a single <code>COMMENT</code> review tied to the target commit is published with the verified token.</p>" }
-  ];
-  var detail = document.getElementById("flowDetail");
-  var flowBtns = document.querySelectorAll(".flow button");
-  function showStep(i){
-    detail.innerHTML = "<h3>" + steps[i].title + "</h3>" + steps[i].body;
-    flowBtns.forEach(function(b, j){ b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
-  }
-  flowBtns.forEach(function(b){
-    b.addEventListener("click", function(){ showStep(parseInt(b.getAttribute("data-step"), 10)); });
-  });
-  showStep(0);
-
-  /* ---- usage tabs ---- */
-  var tabs = [
-    { tab:"tab-direct", panel:"panel-direct" },
-    { tab:"tab-bot", panel:"panel-bot" },
-    { tab:"tab-review", panel:"panel-review" }
-  ];
-  tabs.forEach(function(t){
-    document.getElementById(t.tab).addEventListener("click", function(){
-      tabs.forEach(function(o){
-        var on = o.tab === t.tab;
-        document.getElementById(o.tab).setAttribute("aria-selected", on ? "true" : "false");
-        document.getElementById(o.panel).hidden = !on;
+      label("Copy");
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(box.querySelector("code").textContent + "\n").then(
+          function () { flash("Copied"); },
+          function () { flash("Copy failed"); }
+        );
       });
+      bar.appendChild(button);
     });
-  });
-
-  /* ---- runtime compare ---- */
-  var rtRows = {
-    v2: [
-      ["How it runs","<code>opencode run --standalone</code>."],
-      ["Credentials","GitHub credentials are not passed into OpenCode's environment, and <code>gh</code> is unauthenticated. The launcher holds the App token in memory."],
-      ["Posting replies","In OIDC mode, the launcher posts only the final message to the review comment thread. To let it write code, you need <code>use-github-token: true</code> plus persisted checkout credentials."],
-      ["PR review prompt","Accepts only an empty prompt or <code>/pr-review</code>. Free-text focus is not allowed. Eligible events are only <code>pull_request</code> / <code>pull_request_target</code> / manual dispatch."],
-      ["Review publishing","Submits the review request held by the launcher only after OpenCode exits successfully and the App identity has been verified."]
-    ],
-    v1: [
-      ["How it runs","Resolves and runs the previous-generation OpenCode (review-only requires v1.2.14 or later)."],
-      ["Credentials","The OIDC exchange happens inside <code>opencode github run</code>. The adapter resolves credentials on each call."],
-      ["Posting replies","In token mode, OpenCode can write via the GitHub API, and code fixes such as <code>/oc fix this</code> additionally require a <code>GH_TOKEN</code> with write scope."],
-      ["PR review prompt","In addition to <code>/pr-review</code>, you can specify a review focus in plain text (e.g. <code>Focus on security and performance.</code>)."],
-      ["Review publishing","Publishes via the adapter, and the model verifies the persisted review with a GET (a bounded receipt is returned)."]
-    ]
-  };
-  var rtBody = document.getElementById("rtBody");
-  var rtHead = document.getElementById("rtColHead");
-  var segV1 = document.getElementById("segV1"), segV2 = document.getElementById("segV2");
-  function showRuntime(v){
-    rtHead.textContent = v === "v2" ? "OpenCode v2" : "OpenCode v1";
-    rtBody.innerHTML = rtRows[v].map(function(r){
-      return "<tr><th scope=\"row\" style=\"background:none;letter-spacing:0;font-size:.92rem;color:var(--ink)\">" + r[0] + "</th><td>" + r[1] + "</td></tr>";
-    }).join("");
-    segV2.setAttribute("aria-pressed", v === "v2" ? "true" : "false");
-    segV1.setAttribute("aria-pressed", v === "v1" ? "true" : "false");
   }
-  segV2.addEventListener("click", function(){ showRuntime("v2"); });
-  segV1.addEventListener("click", function(){ showRuntime("v1"); });
-  showRuntime("v2");
 
-  /* ---- inputs table + filter ---- */
-  var inputs = [
-    ["model","Required","The model (in <code>provider/model</code> format)."],
-    ["agent","<code>build</code>","The primary agent. Overridable with a slash command. In review-only mode it is replaced by a fixed restricted agent."],
-    ["prompt","The event comment","A fixed prompt to use instead of the trigger comment."],
-    ["mentions","<code>/opencode,/oc</code>","Comma-separated trigger phrases."],
-    ["variant","—","Provider-specific settings such as reasoning effort. Specify only for models with explicit support."],
-    ["share","<code>false</code>","Shares the OpenCode session."],
-    ["use-github-token","<code>false</code>","Uses the workflow token instead of the default App token flow."],
-    ["runtime","<code>v2</code>","The runtime generation (<code>v1</code> or <code>v2</code>)."],
-    ["minimum-release-age","<code>24h</code>","The minimum age of the stable release to select (e.g. <code>7d</code>, <code>0s</code>)."],
-    ["use-bundled-toolkit","<code>true</code>","For normal runs, installs the bundled provider configuration; for review-only runs, installs the trusted review bridge."],
-    ["review-only","<code>false</code>","Enables isolated review runs and installs the upstream <code>pr-review</code>."],
-    ["pr-review-ref","SHA supplied by the caller","The immutable commit of <code>pr-loop</code> that provides the review skill."],
-    ["timeout-minutes","<code>60</code>","Minutes before OpenCode is stopped."],
-    ["oidc-base-url","<code>https://api.opencode.ai</code>","The OIDC exchange URL, for custom GitHub App deployments."]
-  ];
-  var inputsBody = document.getElementById("inputsBody");
-  var inputCount = document.getElementById("inputCount");
-  function renderInputs(q){
-    var rows = inputs.filter(function(r){
-      if(!q) return true;
-      q = q.toLowerCase();
-      return (r[0] + " " + r[1] + " " + r[2].replace(/<[^>]+>/g,"")).toLowerCase().indexOf(q) !== -1;
+  // The inputs table is complete without JavaScript; the filter is an extra.
+  var field = document.getElementById("input-filter");
+  var count = document.getElementById("input-count");
+  var rows = Array.from(document.getElementById("input-rows").rows);
+  function filter() {
+    var query = field.value.trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function (row) {
+      row.hidden = !row.textContent.toLowerCase().includes(query);
+      if (!row.hidden) { shown += 1; }
     });
-    inputsBody.innerHTML = rows.length ? rows.map(function(r){
-      return "<tr><td><code>" + r[0] + "</code></td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>";
-    }).join("") : "<tr><td colspan=\"3\">No matching inputs.</td></tr>";
-    inputCount.textContent = rows.length + " / " + inputs.length + " inputs";
+    count.textContent = shown + " of " + rows.length + " shown";
   }
-  document.getElementById("inputFilter").addEventListener("input", function(e){ renderInputs(e.target.value); });
-  renderInputs("");
+  field.addEventListener("input", filter);
+  field.closest(".filter").hidden = false;
+  filter();
 })();
 </script>
 </body>
