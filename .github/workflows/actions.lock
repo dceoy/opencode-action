@@ -15,7 +15,7 @@ workflows:
     '.github/workflows/release.yml': []
     '.github/workflows/sync-sakura-models.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03'
+        - 'peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77'
     '.github/workflows/test-sakura-v2-live.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
 dependencies:
@@ -29,8 +29,8 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03':
-        ref: 'v8.1.4'
-        commit: 'sha1-197560e40247a4a511e4a792e6dbcfbcabd37b03'
+    'peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77':
+        ref: 'v8.1.5'
+        commit: 'sha1-e5b5aa8e18f676760a46ca8f5678522165749f77'
         owner_id: 18365890
         repo_id: 197176365
