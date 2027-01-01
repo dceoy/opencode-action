@@ -22,7 +22,7 @@ jobs:
       issues: write
       id-token: write
       actions: read
-    uses: dceoy/pr-loop/.github/workflows/claude-code-review.yml@3dd0a8c89a739051df0c37b3dac99f18ace03f8a  # v2.0.4
+    uses: dceoy/pr-loop/.github/workflows/claude-code-review.yml@83ef10380c1dd99f5a3c4870a3a06b30935fe3c9  # v2.0.5
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}  # zizmor: ignore[secrets-outside-env]
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
